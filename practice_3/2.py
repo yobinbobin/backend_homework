@@ -1,33 +1,52 @@
-"""Проверка попадания участника олимпиады в тройку лидеров."""
+"""Практика 2: полиморфизм транспортных средств."""
 
 
-def check_winners(scores: list[int], student_score: int) -> None:
-    """Напечатать, находится ли балл участника среди трёх максимальных.
+class Vehicle:
+    """Базовое транспортное средство."""
 
-    Args:
-        scores: Баллы участников (по условию все различны).
-        student_score: Балл Стаса, обязательно присутствует в scores.
+    def __init__(self, brand: str) -> None:
+        """Сохранить марку транспортного средства."""
+        self.brand = brand
 
-    Raises:
-        ValueError: Балл Стаса не найден в таблице участников.
+    def description(self) -> str:
+        """Вернуть общее описание транспортного средства."""
+        return f"Транспортное средство марки {self.brand}"
 
-    Returns:
-        None: Выводит строку строго в соответствии с условием.
-    """
-    if student_score not in scores:
-        raise ValueError("Балл Стаса отсутствует в списке участников.")
 
-    higher_scores = sum(score > student_score for score in scores)
-    if higher_scores < 3:
-        print("Вы в тройке победителей!")
-    else:
-        print("Вы не попали в тройку победителей.")
+class Car(Vehicle):
+    """Автомобиль."""
+
+    def description(self) -> str:
+        """Вернуть описание автомобиля."""
+        return f"Автомобиль {self.brand} ездит по дорогам."
+
+
+class Bicycle(Vehicle):
+    """Велосипед."""
+
+    def description(self) -> str:
+        """Вернуть описание велосипеда."""
+        return f"Велосипед {self.brand} приводится в движение педалями."
+
+
+class Airplane(Vehicle):
+    """Самолёт."""
+
+    def description(self) -> str:
+        """Вернуть описание самолёта."""
+        return f"Самолёт {self.brand} летает по воздуху."
 
 
 def main() -> None:
-    """Проверить функцию на небольшом примере."""
-    scores = [20, 48, 52, 38, 36, 13, 7, 41]
-    check_winners(scores, 48)
+    """Вызвать одинаковый метод у объектов разных классов."""
+    vehicles = [
+        Vehicle("Транспорт"),
+        Car("Toyota"),
+        Bicycle("Stels"),
+        Airplane("Boeing"),
+    ]
+    for vehicle in vehicles:
+        print(vehicle.description())
 
 
 if __name__ == "__main__":

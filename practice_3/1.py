@@ -1,53 +1,63 @@
-"""Шифр Цезаря для английских и русских букв, включая Ё."""
-
-import string
-
-ALPHABETS = (
-    string.ascii_lowercase,
-    string.ascii_uppercase,
-    "абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
-    "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ",
-)
+"""Практика 1: расчёт зарплат сотрудников с помощью наследования."""
 
 
-def caesar_cipher(text: str, shift: int) -> str:
-    """Сместить каждую букву в её алфавите по кругу.
+class Employee:
+    """Сотрудник компании с фиксированным окладом."""
 
-    Язык определяется для каждого символа автоматически.
-    Пробелы, цифры и пунктуация сохраняются.
-    Отрицательный сдвиг выполняет дешифрование.
-    """
-    result = []
-    for character in text:
-        for alphabet in ALPHABETS:
-            index = alphabet.find(character)
-            if index != -1:
-                result.append(alphabet[(index + shift) % len(alphabet)])
-                break
-        else:
-            result.append(character)
-    return "".join(result)
+    def __init__(self, name: str, salary: float) -> None:
+        """Сохранить имя и базовый оклад."""
+        if salary < 0:
+            raise ValueError("Оклад не может быть отрицательным.")
+        self.name = name
+        self.salary = salary
+
+    def calculate_salary(self) -> float:
+        """Вернуть базовый оклад сотрудника."""
+        return self.salary
 
 
-def encoder(text: str, shift: int) -> str:
-    """Совместимость с исходным названием функции."""
-    return caesar_cipher(text, shift)
+class Manager(Employee):
+    """Менеджер получает оклад и премию."""
+
+    def __init__(self, name: str, salary: float, bonus: float) -> None:
+        """Добавить размер премии к базовым данным."""
+        super().__init__(name, salary)
+        if bonus < 0:
+            raise ValueError("Премия не может быть отрицательной.")
+        self.bonus = bonus
+
+    def calculate_salary(self) -> float:
+        """Рассчитать зарплату менеджера с учётом премии."""
+        return super().calculate_salary() + self.bonus
+
+
+class Developer(Employee):
+    """Разработчик получает доплату за дополнительные часы."""
+
+    def __init__(
+        self, name: str, salary: float, hours: int, hourly_rate: float
+    ) -> None:
+        """Сохранить число дополнительных часов и ставку."""
+        super().__init__(name, salary)
+        if hours < 0 or hourly_rate < 0:
+            raise ValueError("Часы и ставка не могут быть отрицательными.")
+        self.hours = hours
+        self.hourly_rate = hourly_rate
+
+    def calculate_salary(self) -> float:
+        """Рассчитать оклад с оплатой дополнительных часов."""
+        return super().calculate_salary() + self.hours * self.hourly_rate
 
 
 def main() -> None:
-    """Спросить действие, текст и величину сдвига."""
-    action = input("Шифровать [1] или расшифровать [2]? ").strip()
-    if action not in {"1", "2"}:
-        print("Ошибка: выбери 1 или 2.")
-        return
-    text = input("Текст: ")
-    try:
-        shift = int(input("Сдвиг: "))
-    except ValueError:
-        print("Ошибка: сдвиг должен быть целым.")
-        return
-    signed_shift = shift if action == "1" else -shift
-    print(caesar_cipher(text, signed_shift))
+    """Вывести зарплаты сотрудников трёх типов."""
+    employees = [
+        Employee("Иван", 40000),
+        Manager("Пётр", 60000, 15000),
+        Developer("Алексей", 50000, 10, 1000),
+    ]
+    for employee in employees:
+        print(f"{employee.name}: {employee.calculate_salary():.2f} руб.")
 
 
 if __name__ == "__main__":

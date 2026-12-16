@@ -1,20 +1,25 @@
-# Практика 2: окружение, Git, PEP 8 и отладка
+# Практика 2 — Настройка рабочего места
 
-Задачи: настроить окружение, создать калькулятор, оформить Git-историю,
-добавить документацию, протестировать сложение и исправить деление на ноль.
+## Калькулятор
 
-Из папки practice_2/calculator:
-
-~~~bash
-python main.py
-python -m pytest -q
-~~~
-
-Проверка стиля из корня репозитория:
+Из корня репозитория:
 
 ~~~bash
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python practice_2/calculator/main.py
+python -m pytest practice_2/calculator/test_calculator.py
 python -m flake8 practice_2
 ~~~
 
-Деление на ноль обрабатывается явным ValueError с пояснением.
-Команды для виртуального окружения есть в корневом README.
+В калькуляторе есть docstrings, тесты сложения и проверка деления на ноль.
+Для отладки поставь точку останова в divide() и проверь значение b.
+Git-история проекта находится в репозитории.
+
+## Функции (слайды 40–45)
+
+Папка functions содержит шесть задач лекции: шифр Цезаря, олимпиада,
+фасовка пирожных, генератор паролей, римские числа и виселица.
+Запуск: python practice_2/functions/1.py (аналогично 2–6).

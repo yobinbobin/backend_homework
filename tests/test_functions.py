@@ -16,7 +16,7 @@ import pytest
 )
 def test_caesar(load_script, text, shift, expected):
     """Шифрование сохраняет регистр и циклически сдвигает алфавиты."""
-    task = load_script(3, 1)
+    task = load_script(2, 1)
     result = task.caesar_cipher(text, shift)
     assert result == expected
     assert task.caesar_cipher(result, -shift) == text
@@ -33,7 +33,7 @@ def test_caesar(load_script, text, shift, expected):
 )
 def test_winners(load_script, capsys, score, expected):
     """Ранг определяется без изменения списка баллов."""
-    task = load_script(3, 2)
+    task = load_script(2, 2)
     scores = [20, 48, 52, 38, 36, 13, 7, 41]
     old = scores.copy()
     assert task.check_winners(scores, score) is None
@@ -43,13 +43,13 @@ def test_winners(load_script, capsys, score, expected):
 
 def test_small_olympiad(load_script, capsys):
     """При двух участниках оба действительно входят в тройку."""
-    load_script(3, 2).check_winners([3, 5], 3)
+    load_script(2, 2).check_winners([3, 5], 3)
     assert "в тройке" in capsys.readouterr().out
 
 
 def test_pack_report(load_script, capsys):
     """Проверка всех четырёх вариантов фасовки."""
-    task = load_script(3, 3)
+    task = load_script(2, 3)
     task.print_pack_report(15)
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "15 - расфасуем по 3 или по 5"
@@ -70,7 +70,7 @@ def test_pack_report(load_script, capsys):
 )
 def test_password_settings(load_script, settings, allowed):
     """Генератор не включает отключённые типы символов."""
-    task = load_script(3, 4)
+    task = load_script(2, 4)
     for _ in range(20):
         password = task.generate_password(20, **settings)
         assert len(password) == 20
@@ -86,7 +86,7 @@ def test_password_settings(load_script, settings, allowed):
 @pytest.mark.parametrize("value", [1, 4, 9, 42, 99, 2023, 3999])
 def test_roman_roundtrip(load_script, value):
     """Каноническая римская запись преобразуется в обе стороны."""
-    task = load_script(3, 5)
+    task = load_script(2, 5)
     assert task.roman_to_int(task.int_to_roman(value)) == value
 
 
@@ -94,12 +94,12 @@ def test_roman_roundtrip(load_script, value):
 def test_invalid_roman(load_script, bad):
     """Ошибочные римские числа не принимаются без проверки."""
     with pytest.raises(ValueError):
-        load_script(3, 5).roman_to_int(bad)
+        load_script(2, 5).roman_to_int(bad)
 
 
 def test_hangman_helpers(load_script):
     """Повтор буквы не должен списывать ещё одну попытку."""
-    task = load_script(3, 6)
+    task = load_script(2, 6)
     guessed = set()
     assert task.masked_word("кот", guessed) == "_ _ _"
     assert task.check_letter("кот", guessed, "к")

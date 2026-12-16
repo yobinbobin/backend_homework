@@ -1,46 +1,25 @@
 # Основы backend-разработки на Python
 
-Учебный репозиторий с практиками по лекциям. Код снабжён docstrings,
-проверками ввода, тестами и автоматической проверкой стиля.
+Практики по лекциям курса.
 
-| Практика | Папка | Содержание |
-| --- | --- | --- |
-| 1 | practice_1 | Базовый Python: 6 заданий |
-| 2 | practice_2 | Окружение, Git, PEP 8, отладка и тестирование |
-| 3 | practice_3 | Функции: шифр, олимпиада, фасовка, пароли, числа, виселица |
-| 4 | practice_4 | Django, шаблоны, HTTP, Dog CEO, PokéAPI |
- 
-## Требования
+| Практика | Папка |
+| --- | --- |
+| 1 — Основы Python | [practice_1](practice_1/) |
+| 2 — Настройка рабочего места и функции | [practice_2](practice_2/) |
+| 3 — ООП | [practice_3](practice_3/) |
+| 4 — Шаблоны Django | [practice_4](practice_4/) |
 
-Python 3.11 или новее. Для тестов и Django:
- 
+## Запуск
+
+Python 3.11+. Установка зависимостей в виртуальное окружение:
+
 ~~~bash
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# Unix: source .venv/bin/activate
+# Windows: .venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 ~~~
 
-## Проверка качества
+Проверка оформления: python -m flake8 practice_1 practice_2 practice_3 practice_4
 
-~~~bash
-python -m flake8 practice_1 practice_2 practice_3 practice_4 tests
-python -m pytest -q tests practice_2/calculator/test_calculator.py
-cd practice_4
-python manage.py test catalog
-~~~
-
-В каталоге каждой практики расположен README с описанием задач
-и командами запуска. Консольные программы запускаются отдельно.
-
-## Git
-
-~~~bash
-git status
-git add .
-git commit -m "Solve Python backend exercises"
-git push origin main
-~~~
-
-Конфиденциальные данные и виртуальные окружения не включаются в Git.
-Проверки GitHub Actions запускаются при каждом push.
+Инструкции для каждой практики находятся в соответствующей папке.

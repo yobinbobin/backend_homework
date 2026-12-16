@@ -14,7 +14,10 @@ def load_script():
 
     def load(practice: int, number: int):
         """Импортировать модуль по пути practice_N/K.py."""
-        path = ROOT / f"practice_{practice}" / f"{number}.py"
+        folder = ROOT / f"practice_{practice}"
+        if practice == 2:
+            folder = folder / "functions"
+        path = folder / f"{number}.py"
         spec = importlib.util.spec_from_file_location(
             f"practice_{practice}_task_{number}", path
         )
