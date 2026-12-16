@@ -1,33 +1,32 @@
-import random
+"""Генератор паролей: 3 заглавные буквы, 3 цифры и 2 спецсимвола."""
+
+import secrets
 import string
+
+SPECIAL_CHARACTERS = "!@#$%^&*"
+RNG = secrets.SystemRandom()
 
 
 def generate_password() -> str:
-    """Генерирует пароль из 8 символов.
-
-    Состав пароля:
-        - 3 заглавные буквы латинского алфавита (без повторов)
-        - 3 цифры (повторы допускаются)
-        - 2 специальных символа из набора !@#$%^&* (повторы допускаются)
+    """Создать перемешанный восьмисимвольный пароль указанного состава.
 
     Returns:
-        str: Сгенерированный пароль длиной 8 символов.
+        Пароль с тремя заглавными буквами, тремя цифрами и
+        двумя символами из SPECIAL_CHARACTERS.
     """
-    # 3 случайные заглавные буквы (random.sample гарантирует уникальность)
-    chars = random.sample(string.ascii_uppercase, 3)
+    characters = (
+        [RNG.choice(string.ascii_uppercase) for _ in range(3)]
+        + [RNG.choice(string.digits) for _ in range(3)]
+        + [RNG.choice(SPECIAL_CHARACTERS) for _ in range(2)]
+    )
+    RNG.shuffle(characters)
+    return "".join(characters)
 
-    # 3 случайные цифры (random.choices допускает повторы)
-    chars += random.choices(string.digits, k=3)
 
-    # 2 случайных специальных символа
-    chars += random.choices("!@#$%^&*", k=2)
-
-    # Перемешиваем символы, чтобы порядок был случайным
-    random.shuffle(chars)
-
-    # Объединяем список символов в строку
-    return "".join(chars)
+def main() -> None:
+    """Показать сгенерированный пароль."""
+    print(generate_password())
 
 
 if __name__ == "__main__":
-    print(generate_password())
+    main()

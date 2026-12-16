@@ -1,26 +1,29 @@
-# Проверка числа четность, знак, принадлежность диапазону [10, 50]
+"""Анализ чётности, знака и принадлежности числа интервалу [10, 50]."""
 
-n = int(input("Введите целое число: "))
 
-# Определяем четность
-if n % 2 == 0:
-    parity = "четное"
-else:
-    parity = "нечетное"
+def analyze_number(number: int) -> tuple[str, str, bool]:
+    """Вернуть чётность, знак и признак попадания в диапазон [10, 50]."""
+    parity = "чётное" if number % 2 == 0 else "нечётное"
+    if number > 0:
+        sign = "положительное"
+    elif number < 0:
+        sign = "отрицательное"
+    else:
+        sign = "ноль"
+    return parity, sign, 10 <= number <= 50
 
-# Определяем знак числа
-if n > 0:
-    sign = "положительное"
-elif n == 0:
-    sign = "ноль"
-else:
-    sign = "отрицательное"
 
-# Проверяем входит ли число в диапазон 
-if 10 <= n <= 50:
-    in_range = "от 10 до 50 включительно"
-else:
-    in_range = "не от 10 до 50 включительно"
+def main() -> None:
+    """Запросить число и вывести три его характеристики."""
+    try:
+        number = int(input("Введите целое число: "))
+    except ValueError:
+        print("Ошибка: требуется целое число.")
+        return
+    parity, sign, in_range = analyze_number(number)
+    range_description = "входит" if in_range else "не входит"
+    print(f"{number}: {parity}, {sign}, {range_description} в [10, 50]")
 
-# Выводим итоговую строку
-print(f"{n} - число {parity}, {sign} и оно {in_range}")
+
+if __name__ == "__main__":
+    main()

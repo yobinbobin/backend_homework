@@ -1,48 +1,36 @@
-def find_digit(n):
-    """Находит цифру на N-й позиции в последовательности 123456789101112...
+"""Цифра на N-й позиции в бесконечной записи 123456789101112..."""
 
-    Args:
-        n (int): Позиция в последовательности (1 ≤ n ≤ 10^9).
 
-    Returns:
-        int: Цифра (от 0 до 9), стоящая на позиции n.
+def find_digit(position: int) -> int:
+    """Найти цифру в позиции position без формирования длинной строки.
 
-    Example:
-        >>> find_digit(10)
-        1
-        >>> find_digit(15)
-        2
+    Позиции нумеруются с единицы. Время: O(log(position)).
     """
-    # Длина чисел в текущем блоке: 1 для 1-9, 2 для 10-99, 3 для 100-999...
-    digits_in_number = 1
+    if position < 1:
+        raise ValueError("Номер позиции должен быть положительным.")
 
-    # Сколько чисел в текущем блоке: 9, 90, 900, ...
-    count_in_block = 9
+    width = 1
+    count = 9
+    first = 1
+    while position > width * count:
+        position -= width * count
+        width += 1
+        count *= 10
+        first *= 10
 
-    # Первое число блока: 1, 10, 100, ...
-    first_number = 1
-
-    # Ищем блок, в который попадает позиция n
-    while n > digits_in_number * count_in_block:
-        n -= digits_in_number * count_in_block
-        digits_in_number += 1
-        count_in_block *= 10
-        first_number *= 10
-
-    # Определяем, в каком по счёту числе внутри блока находится цифра
-    # n - 1 нужно, чтобы корректно работало для первой позиции блока
-    number_index = (n - 1) // digits_in_number
-
-    # Само число
-    target_number = first_number + number_index
-
-    # Позиция цифры внутри числа (слева направо, 0-индексация)
-    digit_index = (n - 1) % digits_in_number
-
-    # Извлекаем цифру и возвращаем как int
-    return int(str(target_number)[digit_index])
+    number = first + (position - 1) // width
+    index = (position - 1) % width
+    return int(str(number)[index])
 
 
-# Точка входа
-n = int(input())
-print(find_digit(n))
+def main() -> None:
+    """Получить позицию из терминала и напечатать найденную цифру."""
+    try:
+        position = int(input("Введите N: "))
+        print(find_digit(position))
+    except ValueError as error:
+        print(f"Ошибка: {error}")
+
+
+if __name__ == "__main__":
+    main()
