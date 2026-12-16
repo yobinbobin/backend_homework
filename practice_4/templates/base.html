@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Практические задания по Django и API">
+  <title>{% block title %}Django Lab{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'catalog/style.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="brand" href="{% url 'book_detail' %}">Backend <span>Lab</span></a>
+      <nav aria-label="Главное меню">
+        <a href="{% url 'book_detail' %}">Книга</a>
+        <a href="{% url 'dog_gallery' %}">Собаки</a>
+        <a href="{% url 'pokemon_team' %}">Pokémon</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="container footer">
+    Учебная практика по Python и Django. Данные Pokémon и Dog CEO получаются
+    через публичные API.
+  </footer>
+</body>
+</html>

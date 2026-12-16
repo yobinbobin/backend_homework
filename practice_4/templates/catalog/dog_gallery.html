@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Галерея собак • Backend Lab{% endblock %}
+{% block content %}
+<section class="hero">
+  <span class="eyebrow">Практика №2 · Dog CEO API</span>
+  <h1>Галерея собак</h1>
+  <p>Выбери до пяти пород через запятую, чтобы увидеть их фотографии.</p>
+</section>
+
+<section class="card">
+  <form method="get" class="input-row">
+    <label for="breeds">Породы (например, african, chow, dingo)</label>
+    <div class="form-line">
+      <input id="breeds" name="breeds" type="text"
+             value="{{ selected }}" placeholder="african, chow, dingo">
+      <button type="submit">Показать фото</button>
+    </div>
+  </form>
+  {% for error in errors %}
+    <p class="notice notice-error" role="alert">{{ error }}</p>
+  {% endfor %}
+</section>
+
+{% if photos %}
+<section aria-label="Фотографии собак">
+  <h2>Фотографии</h2>
+  <div class="grid">
+    {% for photo in photos %}
+    <article class="card photo-card">
+      <img src="{{ photo.url }}" alt="Собака породы {{ photo.breed }}" loading="lazy">
+      <h3>{{ photo.breed|title }}</h3>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Доступные породы <span class="muted">({{ breeds|length }})</span></h2>
+  {% if breeds %}
+    <ol class="breed-list">
+      {% for breed in breeds %}<li>{{ breed }}</li>{% endfor %}
+    </ol>
+  {% else %}
+    <p class="muted">Список пород пока недоступен.</p>
+  {% endif %}
+</section>
+{% endblock %}

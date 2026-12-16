@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Книга • Backend Lab{% endblock %}
+{% block content %}
+<section class="hero">
+  <span class="eyebrow">Практическое задание №3 · Шаблоны Django</span>
+  <h1>Страница книги</h1>
+  <p>Одна View передаёт объект через контекст в переиспользуемый HTML-шаблон.</p>
+</section>
+<article class="card book-card">
+  <p class="eyebrow">Каталог библиотеки</p>
+  <h2>{{ book.title }}</h2>
+  <dl class="facts">
+    <div><dt>Автор</dt><dd>{{ book.author }}</dd></div>
+    <div><dt>Год публикации</dt><dd>{{ book.year }}</dd></div>
+  </dl>
+  <p>{{ book.description }}</p>
+</article>
+{% endblock %}

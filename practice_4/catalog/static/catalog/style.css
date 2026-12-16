@@ -1,0 +1,82 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #f5f7fb;
+  color: #17213a;
+  line-height: 1.55;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+.container { width: min(1050px, calc(100% - 32px)); margin: 0 auto; }
+.site-header { background: white; border-bottom: 1px solid #e6eaf2; }
+.header-row {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 20px; padding: 18px 0;
+}
+.brand { font-weight: 850; font-size: 1.35rem; letter-spacing: -.03em; }
+.brand span { color: #6758dd; }
+a { color: #503cca; text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: 22px; }
+nav a { font-weight: 650; color: #39435f; }
+nav a:hover, a:hover { color: #30209d; }
+h1, h2, h3 { line-height: 1.22; letter-spacing: -.035em; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.7rem); margin: 12px 0 16px; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.18rem; }
+.hero { padding: 60px 0 26px; }
+.hero p { max-width: 680px; color: #59657b; font-size: 1.1rem; }
+.eyebrow {
+  color: #6758dd; font-weight: 750; text-transform: uppercase;
+  letter-spacing: .08em; font-size: .75rem;
+}
+.card {
+  padding: 26px; margin: 18px 0; background: white;
+  border: 1px solid #e4e9f2; border-radius: 20px;
+  box-shadow: 0 6px 26px rgba(37, 45, 80, .035);
+}
+.book-card { max-width: 720px; padding: 38px; }
+.facts { display: grid; gap: 10px; }
+.facts div { display: flex; gap: 20px; }
+.facts dt { width: 140px; color: #667086; }
+.facts dd { margin: 0; font-weight: 650; }
+.input-row label { display: block; font-weight: 700; margin-bottom: 10px; }
+.form-line { display: flex; gap: 12px; }
+input, select, button { font: inherit; border-radius: 12px; }
+input, select {
+  border: 1px solid #cbd4e4; padding: 12px 14px; background: white;
+  color: #17213a; min-width: 0;
+}
+.form-line input { flex: 1; }
+input:focus, select:focus, button:focus-visible {
+  outline: 3px solid #a9a0ff; outline-offset: 2px;
+}
+button {
+  background: #6758dd; color: white; padding: 12px 20px;
+  border: 0; font-weight: 700; cursor: pointer;
+}
+button:hover { background: #503cca; }
+.button-secondary { background: #f0eefc; color: #4a3db0; }
+.button-secondary:hover { background: #e2defa; }
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.grid .card { margin: 0; }
+.photo-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 13px; }
+.pokemon-card img { image-rendering: pixelated; }
+.pokemon-search-result { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.muted { color: #647087; }
+.breed-list { columns: 3 210px; column-gap: 35px; }
+.breed-list li { break-inside: avoid; padding: 2px; }
+.notice { padding: 14px 18px; border-radius: 13px; }
+.notice-error { background: #ffe8e8; color: #8d2424; }
+.notice-success { background: #e5f7ed; color: #145a37; }
+.section-title { display: flex; align-items: center; gap: 15px; }
+.badge { padding: 4px 12px; background: #ebe8ff; border-radius: 20px; }
+.battle-form { display: grid; gap: 10px; max-width: 500px; }
+.footer { padding: 60px 0 30px; color: #707c90; font-size: .9rem; }
+@media (max-width: 580px) {
+  .hero { padding-top: 40px; }
+  .form-line { flex-direction: column; }
+  .book-card { padding: 22px; }
+}

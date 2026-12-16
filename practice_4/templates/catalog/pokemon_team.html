@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Команда Pokémon • Backend Lab{% endblock %}
+{% block content %}
+<section class="hero">
+  <span class="eyebrow">Практика №3 · PokéAPI</span>
+  <h1>Менеджер команды Pokémon</h1>
+  <p>Ищи покемонов, собирай команду до шести участников и проводи учебные бои.</p>
+</section>
+
+{% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p class="notice notice-success">{{ message }}</p>{% endif %}
+{% if battle %}<p class="notice notice-success">{{ battle }}</p>{% endif %}
+
+<section class="card">
+  <h2>Поиск покемона</h2>
+  <form method="get" class="input-row">
+    <label for="search">Имя на английском</label>
+    <div class="form-line">
+      <input id="search" name="search" value="{{ search }}"
+             placeholder="pikachu" required>
+      <button type="submit">Найти</button>
+    </div>
+  </form>
+  {% if found %}
+    <div class="pokemon-search-result">
+      {% if found.image %}
+        <img src="{{ found.image }}" alt="{{ found.name }}" width="120" height="120">
+      {% endif %}
+      <div>
+        <h3>{{ found.name|title }}</h3>
+        <p>Тип: {{ found.types|join:", " }} ·
+           Вес: {{ found.weight_kg|floatformat:1 }} кг ·
+           Рост: {{ found.height_m|floatformat:1 }} м</p>
+        <p>Способности: {{ found.abilities|join:", " }}</p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add">
+          <input type="hidden" name="name" value="{{ found.name }}">
+          <button type="submit">Добавить в команду</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+<section>
+  <div class="section-title">
+    <h2>Моя команда</h2><span class="badge">{{ team|length }} / 6</span>
+  </div>
+  <div class="grid">
+    {% for pokemon in pokemons %}
+      <article class="card pokemon-card">
+        {% if pokemon.image %}
+          <img src="{{ pokemon.image }}" alt="{{ pokemon.name }}"
+               width="112" height="112" loading="lazy">
+        {% endif %}
+        <h3>{{ pokemon.name|title }}</h3>
+        <p class="muted">Тип: {{ pokemon.types|join:", " }}</p>
+        <p>HP {{ pokemon.stats.hp }} ·
+           Атака {{ pokemon.stats.attack }} ·
+           Защита {{ pokemon.stats.defense }}</p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="remove">
+          <input type="hidden" name="name" value="{{ pokemon.name }}">
+          <button type="submit" class="button-secondary">Удалить</button>
+        </form>
+      </article>
+    {% empty %}
+      <p class="card empty">Команда пуста. Найди первого покемона выше.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Тренировочный бой</h2>
+  <p class="muted">Упрощённая модель: базовая атака, защита и HP.
+     Это не официальная боевая система Pokémon.</p>
+  {% if team|length >= 2 %}
+    <form method="post" class="battle-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="battle">
+      <label for="first">Первый покемон</label>
+      <select id="first" name="first">
+        {% for name in team %}<option value="{{ name }}">{{ name|title }}</option>{% endfor %}
+      </select>
+      <label for="second">Второй покемон</label>
+      <select id="second" name="second">
+        {% for name in team %}<option value="{{ name }}">{{ name|title }}</option>{% endfor %}
+      </select>
+      <button type="submit">Провести бой</button>
+    </form>
+  {% else %}
+    <p>Для боя добавь как минимум двух покемонов.</p>
+  {% endif %}
+</section>
+{% endblock %}
