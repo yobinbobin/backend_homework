@@ -43,7 +43,9 @@ def generate_password(
 
     alphabet = "".join(groups)
     characters = [RNG.choice(group) for group in groups]
-    characters.extend(RNG.choice(alphabet) for _ in range(length - len(groups)))
+    characters.extend(
+        RNG.choice(alphabet) for _ in range(length - len(groups))
+    )
     RNG.shuffle(characters)
     return "".join(characters)
 

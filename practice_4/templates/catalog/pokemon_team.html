@@ -4,7 +4,7 @@
 <section class="hero">
   <span class="eyebrow">Практика №3 · PokéAPI</span>
   <h1>Менеджер команды Pokémon</h1>
-  <p>Ищи покемонов, собирай команду до шести участников и проводи учебные бои.</p>
+  <p>Ищи покемонов, собирай команду и проводи учебные бои.</p>
 </section>
 
 {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
@@ -45,7 +45,7 @@
 
 <section>
   <div class="section-title">
-    <h2>Моя команда</h2><span class="badge">{{ team|length }} / 6</span>
+    <h2>Моя команда</h2><span class="badge">{{ team|length }}</span>
   </div>
   <div class="grid">
     {% for pokemon in pokemons %}
@@ -56,6 +56,8 @@
         {% endif %}
         <h3>{{ pokemon.name|title }}</h3>
         <p class="muted">Тип: {{ pokemon.types|join:", " }}</p>
+        <p>Вес: {{ pokemon.weight_kg|floatformat:1 }} кг · Рост: {{ pokemon.height_m|floatformat:1 }} м</p>
+        <p>Способности: {{ pokemon.abilities|join:", " }}</p>
         <p>HP {{ pokemon.stats.hp }} ·
            Атака {{ pokemon.stats.attack }} ·
            Защита {{ pokemon.stats.defense }}</p>

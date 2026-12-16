@@ -27,6 +27,7 @@ def count_characters_manual(text: str) -> list[tuple[str, int]]:
 def main() -> None:
     """Показать сравнение двух способов анализа введённой строки."""
     text = input("Введите текст: ")
+    print("Частоты всех символов:", dict(Counter(text.casefold())))
     print("Counter:", count_characters(text))
     print("Словарь:", count_characters_manual(text))
 

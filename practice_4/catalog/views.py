@@ -13,7 +13,7 @@ from .api import (
 
 
 def book_detail(request):
-    """Отобразить сведения о книге с помощью контекста и HTML-шаблона."""
+    """Отобразить сведения о книге с помощью контекста и шаблона."""
     book = {
         "title": "Мастер и Маргарита",
         "author": "Михаил Булгаков",
@@ -24,29 +24,25 @@ def book_detail(request):
 
 
 def dog_gallery(request):
-    """Получить породы собак и показать фото выбранных через запятую."""
+    """Получить список пород и показать фотографии выбранных собак."""
     breeds = []
     photos = []
     errors = []
     selected = request.GET.get("breeds", "").strip()
     try:
         breeds = all_dog_breeds()
-        if selected:
-            requested = [
-                name.strip().casefold() for name in selected.split(",")
-                if name.strip()
-            ]
-            if len(requested) > 5:
-                errors.append("Выбери не более пяти пород за один запрос.")
-            else:
-                for breed in dict.fromkeys(requested):
-                    if breed not in breeds:
-                        errors.append(f"Порода {breed} отсутствует в списке.")
-                        continue
-                    try:
-                        photos.append({"breed": breed, "url": dog_image(breed)})
-                    except ExternalAPIError as error:
-                        errors.append(str(error))
+        requested = {
+            name.strip().casefold() for name in selected.split(",")
+            if name.strip()
+        }
+        for breed in sorted(requested):
+            if breed not in breeds:
+                errors.append(f"Порода {breed} отсутствует в списке.")
+                continue
+            try:
+                photos.append({"breed": breed, "url": dog_image(breed)})
+            except ExternalAPIError as error:
+                errors.append(str(error))
     except ExternalAPIError as error:
         errors.append(str(error))
     return render(
@@ -57,9 +53,41 @@ def dog_gallery(request):
     )
 
 
+def change_team(request, team: list[str]) -> tuple[str, str]:
+    """Обработать действие с командой и вернуть сообщение и итог боя.
+
+    Raises:
+        ValueError: Неверное действие или состав команды.
+        ExternalAPIError: Ошибка получения данных Pokémon.
+    """
+    action = request.POST.get("action", "")
+    name = request.POST.get("name", "").strip().casefold()
+    if action == "add":
+        pokemon = get_pokemon(name)
+        name = pokemon["name"]
+        if name in team:
+            raise ValueError("Покемон уже есть в команде.")
+        team.append(name)
+        request.session["pokemon_team"] = team
+        return f"{name} добавлен в команду.", ""
+    if action == "remove":
+        if name not in team:
+            raise ValueError("Такого покемона нет в команде.")
+        team.remove(name)
+        request.session["pokemon_team"] = team
+        return f"{name} удалён из команды.", ""
+    if action == "battle":
+        first = request.POST.get("first", "").strip().casefold()
+        second = request.POST.get("second", "").strip().casefold()
+        if first == second or first not in team or second not in team:
+            raise ValueError("Выбери двух разных покемонов своей команды.")
+        return "", training_battle(get_pokemon(first), get_pokemon(second))
+    raise ValueError("Неизвестное действие.")
+
+
 @require_http_methods(["GET", "POST"])
 def pokemon_team(request):
-    """Управлять составом команды, поиском и учебным боем через cookie-сессию."""
+    """Управлять составом команды, поиском и учебным боем."""
     team = request.session.get("pokemon_team", [])
     error = ""
     message = ""
@@ -68,37 +96,8 @@ def pokemon_team(request):
     found = None
 
     if request.method == "POST":
-        action = request.POST.get("action", "")
-        name = request.POST.get("name", "").strip().casefold()
         try:
-            if action == "add":
-                if name in team:
-                    error = "Покемон уже есть в команде."
-                elif len(team) >= 6:
-                    error = "В команде может быть не более шести покемонов."
-                else:
-                    pokemon = get_pokemon(name)
-                    team.append(pokemon["name"])
-                    request.session["pokemon_team"] = team
-                    message = f"{pokemon['name']} добавлен в команду."
-            elif action == "remove":
-                if name in team:
-                    team.remove(name)
-                    request.session["pokemon_team"] = team
-                    message = f"{name} удалён из команды."
-                else:
-                    error = "Такого покемона нет в команде."
-            elif action == "battle":
-                first = request.POST.get("first", "").strip().casefold()
-                second = request.POST.get("second", "").strip().casefold()
-                if first == second or first not in team or second not in team:
-                    error = "Выбери двух разных покемонов своей команды."
-                else:
-                    battle = training_battle(
-                        get_pokemon(first), get_pokemon(second)
-                    )
-            else:
-                error = "Неизвестное действие."
+            message, battle = change_team(request, team)
         except (ValueError, ExternalAPIError) as exception:
             error = str(exception)
 

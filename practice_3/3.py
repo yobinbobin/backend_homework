@@ -70,7 +70,8 @@ class ShoppingCart:
     def show_cart(self) -> None:
         """Напечатать товары, их количество и стоимость."""
         for product, quantity in self.items.items():
-            print(f"{product}: {quantity} шт. — {product.price * quantity} руб.")
+            cost = product.price * quantity
+            print(f"{product}: {quantity} шт. — {cost} руб.")
 
 
 class Order:
