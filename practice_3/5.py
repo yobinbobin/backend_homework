@@ -1,111 +1,65 @@
-"""Конвертер между римскими и арабскими числами.
+"""Перевод целых чисел в классическую римскую запись и обратно."""
 
-Содержит две функции:
-    - roman_to_int: переводит римскую запись в целое число.
-    - int_to_roman: переводит целое число в римскую запись.
-
-Также демонстрирует работу обеих функций на примерах.
-"""
-
-
-# Соответствие римских символов и их числовых значений
-ROMAN_MAP = {
-    'I': 1,
-    'V': 5,
-    'X': 10,
-    'L': 50,
-    'C': 100,
-    'D': 500,
-    'M': 1000,
-}
+ROMAN_VALUES = (
+    (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"),
+    (100, "C"), (90, "XC"), (50, "L"), (40, "XL"),
+    (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"),
+)
+SINGLE_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50,
+                 "C": 100, "D": 500, "M": 1000}
 
 
-def roman_to_int(s: str) -> int:
-    """Переводит римскую запись числа в целое.
+def int_to_roman(number: int) -> str:
+    """Представить число от 1 до 3999 римскими цифрами.
 
-    Использует правило вычитания: если символ меньше следующего за ним,
-    он вычитается, иначе — прибавляется.
-
-    Args:
-        s (str): Строка с римской записью числа (например, "XCIX").
-
-    Returns:
-        int: Числовое значение римской записи.
-
-    Example:
-        >>> roman_to_int("IX")
-        9
-        >>> roman_to_int("MMXXIII")
-        2023
+    Raises:
+        ValueError: Число выходит за пределы классической записи.
     """
+    if not isinstance(number, int) or isinstance(number, bool):
+        raise ValueError("Нужно целое число.")
+    if not 1 <= number <= 3999:
+        raise ValueError("Число должно находиться в интервале [1, 3999].")
+
+    parts = []
+    for value, numeral in ROMAN_VALUES:
+        count, number = divmod(number, value)
+        parts.append(numeral * count)
+    return "".join(parts)
+
+
+def roman_to_int(roman: str) -> int:
+    """Преобразовать корректную каноническую римскую запись в int.
+
+    Raises:
+        ValueError: Пустая, неизвестная или неканоническая запись.
+    """
+    if not isinstance(roman, str) or not roman:
+        raise ValueError("Необходимо указать римское число.")
+
+    roman = roman.upper()
+    if any(character not in SINGLE_VALUES for character in roman):
+        raise ValueError("Недопустимый римский символ.")
+
     result = 0
-    n = len(s)
+    for index, character in enumerate(roman):
+        value = SINGLE_VALUES[character]
+        if index + 1 < len(roman):
+            if value < SINGLE_VALUES[roman[index + 1]]:
+                result -= value
+                continue
+        result += value
 
-    for i in range(n):
-        # Если следующий символ больше текущего — вычитаем текущий
-        if i + 1 < n and ROMAN_MAP[s[i]] < ROMAN_MAP[s[i + 1]]:
-            result -= ROMAN_MAP[s[i]]
-        else:
-            result += ROMAN_MAP[s[i]]
-
+    if not 1 <= result <= 3999 or int_to_roman(result) != roman:
+        raise ValueError("Некорректная римская запись.")
     return result
 
 
-def int_to_roman(num: int) -> str:
-    """Переводит целое число в римскую запись.
-
-    Использует жадный алгоритм: на каждом шаге берётся максимально
-    возможное значение из таблицы (включая «вычитающие» пары вроде CM, XC).
-
-    Args:
-        num (int): Целое положительное число (от 1 до 3999).
-
-    Returns:
-        str: Строка с римской записью числа.
-
-    Example:
-        >>> int_to_roman(9)
-        'IX'
-        >>> int_to_roman(2023)
-        'MMXXIII'
-    """
-    # Значения в порядке убывания, включая «вычитающие» пары
-    values = [
-        1000, 900, 500, 400,
-        100, 90, 50, 40,
-        10, 9, 5, 4,
-        1,
-    ]
-    # Соответствующие римские символы
-    symbols = [
-        "M", "CM", "D", "CD",
-        "C", "XC", "L", "XL",
-        "X", "IX", "V", "IV",
-        "I",
-    ]
-
-    roman_num = ''
-    i = 0
-
-    # Идём по таблице от больших значений к меньшим,
-    # «вычерпывая» из num столько символов, сколько помещается
-    while num > 0:
-        for _ in range(num // values[i]):
-            roman_num += symbols[i]
-            num -= values[i]
-        i += 1
-
-    return roman_num
+def main() -> None:
+    """Показать конвертацию в обе стороны из примеров лекции."""
+    for roman in ["IV", "IX", "XLII", "XCIX", "MMXXIII"]:
+        value = roman_to_int(roman)
+        print(f"{roman} = {value} = {int_to_roman(value)}")
 
 
-# Демонстрация работы функций
 if __name__ == "__main__":
-    roman_tests = ["IV", "IX", "XLII", "XCIX", "MMXXIII"]
-
-    print("Перевод из римских в обычные:")
-    for roman in roman_tests:
-        print(f"{roman} -> {roman_to_int(roman)}")
-
-    print("\nПеревод из обычных в римские:")
-    for num in [4, 9, 42, 99, 2023]:
-        print(f"{num} -> {int_to_roman(num)}")
+    main()

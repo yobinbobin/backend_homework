@@ -1,54 +1,54 @@
-"""Шифр Цезаря для английского и русского алфавитов.
-
-Шифрует или дешифрует текст, сдвигая каждый символ на заданное
-количество позиций внутри его алфавита.
-"""
+"""Шифр Цезаря для английских и русских букв, включая Ё."""
 
 import string
 
-
-# Пары (алфавит, длина) для всех поддерживаемых алфавитов
-ALPHABETS = [
-    (string.ascii_lowercase, 26),
-    (string.ascii_uppercase, 26),
-    ('абвгдеёжзийклмнопрстуфхцчшщъыьэюя', 33),
-    ('АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ', 33),
-]
+ALPHABETS = (
+    string.ascii_lowercase,
+    string.ascii_uppercase,
+    "абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+    "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ",
+)
 
 
-def encoder(text, shift):
-    """Шифрует или дешифрует текст сдвигом по алфавиту.
+def caesar_cipher(text: str, shift: int) -> str:
+    """Сместить каждую букву в её алфавите по кругу.
 
-    Для каждого символа ищет подходящий алфавит и сдвигает символ
-    на shift позиций (с циклическим переходом через край).
-
-    Args:
-        text (str): Исходный текст.
-        shift (int): Величина сдвига. Положительный — шифрование,
-            отрицательный — дешифрование.
-
-    Returns:
-        str: Преобразованный текст той же длины.
+    Язык определяется для каждого символа автоматически.
+    Пробелы, цифры и пунктуация сохраняются.
+    Отрицательный сдвиг выполняет дешифрование.
     """
-    chars = list(text)
-
-    for i in range(len(text)):
-        for alphabet, length in ALPHABETS:
-            if chars[i] in alphabet:
-                new_index = (alphabet.find(chars[i]) + shift) % length
-                chars[i] = alphabet[new_index]
+    result = []
+    for character in text:
+        for alphabet in ALPHABETS:
+            index = alphabet.find(character)
+            if index != -1:
+                result.append(alphabet[(index + shift) % len(alphabet)])
                 break
+        else:
+            result.append(character)
+    return "".join(result)
 
-    return ''.join(chars)
+
+def encoder(text: str, shift: int) -> str:
+    """Совместимость с исходным названием функции."""
+    return caesar_cipher(text, shift)
 
 
-# Точка входа
-while __name__ == '__main__':
-    action = input("Что хотите, шифровать или дешифровать? \n(Шифровать - 1 / Дешифровать - 0): ")
-    text = input("Введите текст: ")
-    shift = int(input("Введите сдвиг: "))
+def main() -> None:
+    """Спросить действие, текст и величину сдвига."""
+    action = input("Шифровать [1] или расшифровать [2]? ").strip()
+    if action not in {"1", "2"}:
+        print("Ошибка: выбери 1 или 2.")
+        return
+    text = input("Текст: ")
+    try:
+        shift = int(input("Сдвиг: "))
+    except ValueError:
+        print("Ошибка: сдвиг должен быть целым.")
+        return
+    signed_shift = shift if action == "1" else -shift
+    print(caesar_cipher(text, signed_shift))
 
-    if action == "0":
-        shift *= -1
 
-    print("Вот что получилось: '" + encoder(text, shift) + "'")
+if __name__ == "__main__":
+    main()
