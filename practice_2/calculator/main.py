@@ -1,4 +1,7 @@
-import numpy as np
+"""Точка входа для калькулятора."""
 
-ar = np.linspace(1, 10)
-print(ar)
+from calculator import main
+
+
+if __name__ == "__main__":
+    main()
