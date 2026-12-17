@@ -14,4 +14,6 @@ CREATE TABLE IF NOT EXISTS bookings (
   PRIMARY KEY (bay, job_id),
   FOREIGN KEY (bay, token) REFERENCES requests(bay, token)
 );
+-- Non-destructive v1 -> v2 migration. Fresh rows and recreated IDs receive fresh ETags.
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS version uuid NOT NULL DEFAULT gen_random_uuid();
 CREATE INDEX IF NOT EXISTS bookings_by_start ON bookings(bay, start_min, end_min);

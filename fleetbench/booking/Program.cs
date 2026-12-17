@@ -13,10 +13,15 @@ var app = builder.Build();
 
 await using (var db = await app.Services.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync())
 {
+    await using var migration = await db.BeginTransactionAsync();
+    // Prevent simultaneous DDL when two instances start with the same database.
+    await using (var lockSchema = new NpgsqlCommand("SELECT pg_advisory_xact_lock(1837401)", db, migration))
+        await lockSchema.ExecuteNonQueryAsync();
     using var file = Assembly.GetExecutingAssembly().GetManifestResourceStream("Booking.schema.sql")!;
     using var reader = new StreamReader(file);
-    await using var schema = new NpgsqlCommand(await reader.ReadToEndAsync(), db);
+    await using var schema = new NpgsqlCommand(await reader.ReadToEndAsync(), db, migration);
     await schema.ExecuteNonQueryAsync();
+    await migration.CommitAsync();
 }
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
@@ -39,7 +44,7 @@ app.MapPost("/bays/{bay}/bookings", async (string bay, Batch body, HttpRequest h
     var items = body.Jobs;
     if (!Rules.ValidId(bay) || !Rules.ValidId(token) || items is null ||
         items.Length is < 1 or > 100 || items.Any(x => x is null || !Rules.ValidId(x.Id) ||
-        x.Start < 0 || x.End <= x.Start || x.End > 1440) ||
+        !Rules.ValidWindow(x.Start, x.End)) ||
         items.Select(x => x.Id).Distinct().Count()!=items.Length)
         return Results.BadRequest(new { error = "invalid_batch_or_key" });
     var sorted = items.OrderBy(x => x.Start).ThenBy(x => x.End).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray();
@@ -48,39 +53,33 @@ app.MapPost("/bays/{bay}/bookings", async (string bay, Batch body, HttpRequest h
     var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(sorted))));
     await using var db = await source.OpenConnectionAsync(ct);
     await using var tx = await db.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
-    NpgsqlCommand Query(string sql, params object[] parameters)
-    {
-        var cmd = new NpgsqlCommand(sql, db, tx);
-        foreach (var p in parameters) cmd.Parameters.AddWithValue(p);
-        return cmd;
-    }
-    await using (var make = Query("INSERT INTO bays(id) VALUES ($1) ON CONFLICT DO NOTHING", bay))
+    await using (var make = BookingSql.Query(db, tx, "INSERT INTO bays(id) VALUES ($1) ON CONFLICT DO NOTHING", bay))
         await make.ExecuteNonQueryAsync(ct);
     // All writers take exactly one bay lock before evaluating any conflict.
-    await using (var take = Query("SELECT id FROM bays WHERE id=$1 FOR UPDATE", bay))
-        await take.ExecuteScalarAsync(ct);
-    await using (var prior = Query("SELECT fingerprint FROM requests WHERE bay=$1 AND token=$2", bay, token))
+    _ = await BookingSql.LockBay(db, tx, bay, ct);
+    await using (var prior = BookingSql.Query(db, tx, "SELECT fingerprint FROM requests WHERE bay=$1 AND token=$2", bay, token))
     {
         if (await prior.ExecuteScalarAsync(ct) is string saved)
             return saved == hash ? Results.Ok(new { booked = sorted.Length, replay = true })
                                  : Results.Conflict(new { error = "key_reused_with_different_batch" });
     }
-    await using (var insert = Query("INSERT INTO requests VALUES ($1,$2,$3)", bay, token, hash))
+    await using (var insert = BookingSql.Query(db, tx, "INSERT INTO requests VALUES ($1,$2,$3)", bay, token, hash))
         await insert.ExecuteNonQueryAsync(ct);
     foreach (var s in sorted)
     {
-        await using var conflict = Query("""
+        await using var conflict = BookingSql.Query(db, tx, """
             SELECT EXISTS (SELECT 1 FROM bookings WHERE bay=$1 AND
               (job_id=$2 OR (start_min < $3 AND end_min > $4)))
             """, bay, s.Id, s.End, s.Start);
         if ((bool)(await conflict.ExecuteScalarAsync(ct))!)
             return Results.Conflict(new { error = "occupied_or_duplicate", job = s.Id });
-        await using var insert = Query("INSERT INTO bookings VALUES ($1,$2,$3,$4,$5)", bay, token,s.Id,s.Start,s.End);
+        await using var insert = BookingSql.Query(db, tx, "INSERT INTO bookings(bay,token,job_id,start_min,end_min) VALUES ($1,$2,$3,$4,$5)", bay, token,s.Id,s.Start,s.End);
         await insert.ExecuteNonQueryAsync(ct);
     }
     await tx.CommitAsync(ct);
     return Results.Json(new { booked = sorted.Length, replay = false },statusCode:201);
 });
+BookingMutations.Map(app);
 await app.RunAsync();
 
 record Slot(string Id, int Start, int End);
@@ -89,5 +88,6 @@ static partial class Rules
 {
     [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9_-]{0,63}\z", RegexOptions.CultureInvariant)]
     private static partial Regex Identifier();
+    internal static bool ValidWindow(int start, int end) => start >= 0 && end > start && end <= 1440;
     internal static bool ValidId(string? value) => value is not null && Identifier().IsMatch(value);
 }

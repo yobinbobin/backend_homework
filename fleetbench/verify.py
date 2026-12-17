@@ -16,18 +16,24 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
-def http(base, path, body=None, key=None):
+def exchange(base, path, body=None, key=None, *, method=None, version=None):
     data = None if body is None else json.dumps(body).encode()
     headers = {"Content-Type": "application/json"}
     if key is not None:
         headers["Idempotency-Key"] = key
-    req = Request(base + path, data=data, headers=headers)
+    if version is not None:
+        headers["If-Match"] = version
+    req = Request(base + path, data=data, headers=headers, method=method)
     try:
         with urlopen(req, timeout=15) as result:
-            return result.status, json.load(result)
+            raw = result.read()
+            return result.status, json.loads(raw) if raw else None, result.headers.get("ETag")
     except HTTPError as exc:
-        raw = exc.read().decode()
-        return exc.code, json.loads(raw) if raw else None
+        raw = exc.read()
+        return exc.code, json.loads(raw) if raw else None, exc.headers.get("ETag")
+
+def http(*args, **kwargs):
+    return exchange(*args, **kwargs)[:2]
 
 def unused_port():
     with socket.socket() as sock:
@@ -78,11 +84,13 @@ def main():
     subprocess.run([dotnet,"restore",str(project),"--locked-mode"],check=True)
     subprocess.run([dotnet,"build",str(project),"-c","Release","--no-restore","--disable-build-servers",
                     "-p:UseSharedCompilation=false"],check=True)
-    ap, bp = unused_port(), unused_port()
-    while bp == ap:
-        bp = unused_port()
+    ports = set()
+    while len(ports) < 3:
+        ports.add(unused_port())
+    ap, bp, cp = sorted(ports)
     api, booking = f"http://127.0.0.1:{ap}", f"http://127.0.0.1:{bp}"
     cmd = [dotnet,str(ROOT/"booking/bin/Release/net10.0/Booking.dll"),"--urls",booking]
+    other = f"http://127.0.0.1:{cp}"
     services = []
     n = 0
     def check(ok,message):
@@ -144,6 +152,69 @@ def main():
         services.append(Service(cmd,"/health",booking))
         check(http(booking,route)[1]==expected and http(booking,route,req,"batch1")[0]==200,
               "bookings and idempotency survive API restart")
+        services.append(Service(cmd[:-1]+[other],"/health",other))
+        q = route + "/q"
+        status, saved, version = exchange(booking,q)
+        check(status==200 and saved==slot and version is not None and
+              exchange(other,q)==(status,saved,version),"same item and stable ETag in both API processes")
+        check(http(booking,q,{"start":120,"end":130},method="PUT")[0]==428 and
+              http(other,q,method="DELETE")[0]==428,"both updates and deletes need a precondition")
+        check(http(booking,q,{"start":120,"end":130},method="PUT",version="*")[0]==400 and
+              http(other,q,method="DELETE",version="not-an-etag")[0]==400,"unsupported ETags are rejected")
+        check(http(booking,q,{"end":130},method="PUT",version=version)[0]==400 and
+              http(other,q,{"start":130,"end":120},method="PUT",version=version)[0]==400,
+              "PUT requires both valid bounds")
+        check(http(booking,q,{"start":100,"end":110},method="PUT",version=version)==(200,slot) and
+              exchange(other,q)==(200,slot,version),
+              "same representation leaves ETag unchanged")
+        check(http(booking,q,{"start":540,"end":560},method="PUT",version=version)[0]==409 and
+              exchange(other,q)==(200,slot,version),"overlapping PUT rolls back without changing data or ETag")
+        proposed={"start":120,"end":130}
+        moved={"id":"q",**proposed}
+        result = http(booking,q,proposed,method="PUT",version=version)
+        status, updated, v2 = exchange(other,q)
+        check(result==(200,moved) and status==200 and updated==moved and v2 and v2!=version,"PUT commits a new window and ETag")
+        check(exchange(booking,q,proposed,method="PUT",version=version)[0]==412 and
+              exchange(other,q)==(200,moved,v2),"retry with stale ETag cannot overwrite newer state")
+        check(http(booking,q,method="DELETE",version=version)[0]==412 and
+              exchange(other,q)==(200,moved,v2),"stale DELETE cannot remove changed booking")
+        raced=threading.Barrier(2,timeout=10)
+        def compete(i):
+            raced.wait()
+            if i==0:
+                return http(booking,q,{"start":200,"end":210},method="PUT",version=v2)[0]
+            posted={"jobs":[{"id":"contender","start":200,"end":210}]}
+            return http(other,route,posted,"post-v-put")[0]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            codes=list(pool.map(compete,range(2)))
+        observed=http(booking,route)[1]
+        check((codes in ([200,409],[409,201])) and sum(s["start"]==200 for s in observed)==1,
+              "POST and PUT across two processes cannot reserve the same slot")
+        _, _, v3=exchange(booking,q)
+        crossed=threading.Barrier(2,timeout=10)
+        def update_or_delete(i):
+            crossed.wait()
+            if i==0:
+                return http(booking,q,{"start":300,"end":310},method="PUT",version=v3)[0]
+            return http(other,q,method="DELETE",version=v3)[0]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            codes=list(pool.map(update_or_delete,range(2)))
+        check(codes in ([200,412],[412,204]),"concurrent PUT and DELETE from one ETag: exactly one mutation wins")
+        status, _, last = exchange(booking,q)
+        if status==200:
+            check(http(other,q,method="DELETE",version=last)[0]==204,"DELETE with current ETag removes the booking")
+        else:
+            check(status==404,"winning DELETE removes the booking")
+            last=v3
+        check(http(booking,q,method="DELETE",version=last)[0]==412 and http(other,q)[0]==404,
+              "a repeat deletion cannot change the already absent state")
+        check(http(other,route,{"jobs":[slot]},"batch2")[1]=={"booked":1,"replay":True} and http(booking,q)[0]==404,
+              "replaying the original POST cannot recreate a deleted booking")
+        check(http(booking,route,{"jobs":[slot]},"recreate")[0]==201,"new POST may recreate the booking")
+        status, body, recreated = exchange(other,q)
+        check(status==200 and body==slot and recreated not in {version,v2,v3,last} and
+              http(booking,q,method="DELETE",version=last)[0]==412,
+              "delete/recreate uses a fresh ETag; an old DELETE cannot touch it")
         print(f"OK: {n} live integration checks; 160 seeded brute-force oracle comparisons.")
     finally:
         for service in services[::-1]:
