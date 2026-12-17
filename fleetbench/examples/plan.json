@@ -1,0 +1,29 @@
+{
+  "candidates": [
+    {
+      "id": "oil-17",
+      "start": 540,
+      "end": 600,
+      "weight": 6
+    },
+    {
+      "id": "tires-08",
+      "start": 600,
+      "end": 660,
+      "weight": 7
+    },
+    {
+      "id": "engine-21",
+      "start": 540,
+      "end": 660,
+      "weight": 10
+    },
+    {
+      "id": "brakes-09",
+      "start": 645,
+      "end": 690,
+      "weight": 5
+    }
+  ],
+  "occupied": []
+}
